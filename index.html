@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Advanced Music Player</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Font Awesome CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #141e30, #243b55);
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .player {
+      background: rgba(0, 0, 0, 0.7);
+      border-radius: 15px;
+      padding: 20px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+
+    .cover {
+      width: 100%;
+      border-radius: 10px;
+    }
+
+    .track-info {
+      text-align: center;
+      margin: 15px 0;
+    }
+
+    .track-info h2 {
+      font-size: 20px;
+    }
+
+    .track-info p {
+      font-size: 14px;
+      color: #aaa;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      margin: 15px 0;
+    }
+
+    .controls button {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    #progress {
+      width: 100%;
+      margin: 10px 0;
+      height: 4px;
+      accent-color: #00bcd4;
+    }
+
+    .volume-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .volume-container i {
+      font-size: 16px;
+    }
+
+    #volume {
+      width: 80px;
+      height: 4px;
+      accent-color: #ff4081;
+      cursor: pointer;
+    }
+
+    .playlist {
+      margin-top: 20px;
+      max-height: 120px;
+      overflow-y: auto;
+      border-top: 1px solid #444;
+      padding-top: 10px;
+    }
+
+    .playlist-item {
+      padding: 8px;
+      border-bottom: 1px solid #444;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .playlist-item:hover {
+      background: #333;
+    }
+
+    .active {
+      background: #555;
+    }
+
+    @media (max-width: 500px) {
+      .player {
+        padding: 15px;
+      }
+    }
+    .time-display {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: white;
+  margin-bottom: 10px;
+}
+#progress {
+  flex-grow: 1;
+}
+
+  </style>
+</head>
+
+<body>
+  <div class="player">
+    <img id="cover" class="cover" src="" alt="Album Cover">
+    <div class="track-info">
+      <h2 id="title">Song Title</h2>
+      <p id="artist">Artist Name</p>
+    </div>
+
+    <input type="range" id="progress" value="0">
+
+    <div class="controls">
+      <button id="prev"><i class="fas fa-backward"></i></button>
+      <button id="play"><i class="fas fa-play"></i></button>
+      <button id="next"><i class="fas fa-forward"></i></button>
+    </div>
+
+    <div class="volume-container">
+      <i class="fas fa-volume-up"></i>
+      <input type="range" id="volume" min="0" max="1" step="0.01" value="1">
+    </div>
+
+    <div class="playlist" id="playlist"></div>
+    <audio id="audio"></audio>
+  </div>
+  
+  <script>
+    const songs = [
+{
+  title: "Night Galleon",
+  artist: "KieLoKaz",
+  src: "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/no_curator/KieLoKaz/Melancholia/KieLoKaz_-_05_-_Night_Galleon.mp3",
+cover: "img.PNG"
+},
+  {
+    title: "SoundHelix Song 1",
+    artist: "T. Schürger",
+    src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+    cover: "https://picsum.photos/id/1011/400/400"
+  },
+  {
+    title: "All the Answers",
+    artist: "Lee Rosevere",
+    src: "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/no_curator/Lee_Rosevere/Music_for_Podcasts_3/Lee_Rosevere_-_03_-_All_the_Answers.mp3",
+    cover: "https://picsum.photos/id/1025/400/400"
+  },
+  {
+    title: "Sunday Rain",
+    artist: "Cheel",
+    src: "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/no_curator/Cheel/LoFi_Beats/Cheel_-_Sunday_Rain.mp3",
+    cover: "https://picsum.photos/id/1021/400/400"
+  },
+  {
+    title: "Blue Skies",
+    artist: "Silent Partner",
+    src: "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/no_curator/Silent_Partner/Strange_Stuff/Silent_Partner_-_01_-_Blue_Skies.mp3",
+    cover: "https://picsum.photos/id/1031/400/400"
+  }
+];
+
+
+    const audio = document.getElementById("audio");
+    const title = document.getElementById("title");
+    const artist = document.getElementById("artist");
+    const cover = document.getElementById("cover");
+    const playBtn = document.getElementById("play");
+    const prevBtn = document.getElementById("prev");
+    const nextBtn = document.getElementById("next");
+    const progress = document.getElementById("progress");
+    const volume = document.getElementById("volume");
+    const playlist = document.getElementById("playlist");
+
+    let currentSong = 0;
+    let isPlaying = false;
+
+    function loadSong(index) {
+      const song = songs[index];
+      title.textContent = song.title;
+      artist.textContent = song.artist;
+      cover.src = song.cover;
+      audio.src = song.src;
+      highlightPlaylist(index);
+    }
+
+    function playSong() {
+      audio.play();
+      isPlaying = true;
+      playBtn.innerHTML = '<i class="fas fa-pause"></i>';
+    }
+
+    function pauseSong() {
+      audio.pause();
+      isPlaying = false;
+      playBtn.innerHTML = '<i class="fas fa-play"></i>';
+    }
+
+    function togglePlay() {
+      isPlaying ? pauseSong() : playSong();
+    }
+
+    function nextSong() {
+      currentSong = (currentSong + 1) % songs.length;
+      loadSong(currentSong);
+      playSong();
+    }
+
+    function prevSong() {
+      currentSong = (currentSong - 1 + songs.length) % songs.length;
+      loadSong(currentSong);
+      playSong();
+    }
+
+    function updateProgress() {
+      if (audio.duration) {
+        progress.value = (audio.currentTime / audio.duration) * 100;
+      }
+    }
+
+    function setProgress() {
+      audio.currentTime = (progress.value / 100) * audio.duration;
+    }
+
+    function setVolume() {
+      audio.volume = volume.value;
+    }
+
+    function createPlaylist() {
+      songs.forEach((song, index) => {
+        const item = document.createElement("div");
+        item.classList.add("playlist-item");
+        item.textContent = `${song.title} - ${song.artist}`;
+        item.addEventListener("click", () => {
+          currentSong = index;
+          loadSong(currentSong);
+          playSong();
+        });
+        playlist.appendChild(item);
+      });
+    }
+
+    function highlightPlaylist(index) {
+      const items = document.querySelectorAll(".playlist-item");
+      items.forEach((item, i) => {
+        item.classList.toggle("active", i === index);
+      });
+    }
+
+    // Event Listeners
+    playBtn.addEventListener("click", togglePlay);
+    nextBtn.addEventListener("click", nextSong);
+    prevBtn.addEventListener("click", prevSong);
+    progress.addEventListener("input", setProgress);
+    volume.addEventListener("input", setVolume);
+    audio.addEventListener("timeupdate", updateProgress);
+    audio.addEventListener("ended", nextSong);
+
+    // Init
+    createPlaylist();
+    loadSong(currentSong);
+  </script>
+</body>
